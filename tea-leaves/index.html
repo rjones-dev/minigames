@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Tea Leaves</title>
+<meta name="claude:search" content="A cosy daily word game with a British flavour. Letter leaves float in a cup of tea; the player spells five clued words, and the leaves left over spell the secret that links them. Finished cups are collected on a dresser. A blue and white china cup on butter-yellow gingham. Similar in spirit to Connections, Strands and 7 Little Words.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7cf63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tea Leaves">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--butter:#f7cf63;--blue:#1d3c8f;--ink:#14285f;--rose:#cf2e54;--leaf:#3d6b35;--white:#fffdf8;
+ --title:Caprasimo,"Cooper Black",Georgia,serif;--body:Figtree,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+#app,dialog{-webkit-text-size-adjust:100%}
+body{background-color:var(--butter);background-image:linear-gradient(90deg,#fff5 50%,#0000 50%),linear-gradient(#fff5 50%,#0000 50%);background-size:44px 44px;
+ color:var(--ink);font:500 16px/1.4 var(--body);overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+h1,h2{font:400 26px/1.05 var(--title);margin:0}
+#sun{position:fixed;inset:-20%;pointer-events:none;overflow:hidden}
+#sun i{position:absolute;top:-10%;width:19%;height:120%;background:#fff;opacity:.2;transform:skewX(-24deg);animation:sun 19s ease-in-out infinite alternate}
+#sun i:nth-child(1){left:26%}#sun i:nth-child(2){left:48%;animation-delay:-3s}
+@keyframes sun{to{transform:skewX(-20deg) translateX(9%)}}
+#app{position:relative;display:flex;flex-direction:column;max-width:480px;min-height:100%;margin:auto;isolation:isolate;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cup{position:absolute;left:0;top:0;z-index:-1;pointer-events:none}
+header{display:flex;align-items:center;gap:4px;padding:6px 10px 6px 16px}
+header div{flex:1}header small{display:block;font-size:13px;font-weight:700;margin-top:2px}
+header button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+header svg{width:27px;height:27px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#clues{list-style:none;margin:0 12px;padding:3px 0;background:var(--white);border-radius:14px;box-shadow:0 3px 0 #b8861f55;overflow:hidden}
+#clues button{display:flex;width:100%;min-height:37px;align-items:center;gap:10px;padding:2px 14px;text-align:left;font-size:15px;line-height:1.18}
+#clues li+li button{border-top:1px solid #1d3c8f1f}
+#clues .c{flex:1}#clues .n{font-weight:800;font-size:14px;white-space:nowrap}
+#clues .n b{color:var(--leaf);letter-spacing:.06em}
+#clues .secret{background:var(--blue);color:#fff}#clues .secret .c{font:400 17px/1.1 var(--title)}#clues .secret .n b{color:#ffdf85}
+#clues .done .c{flex:none;font-weight:800;letter-spacing:.05em;color:var(--leaf);animation:pop .5s cubic-bezier(.3,1.9,.5,1)}
+#clues .done.secret .c{color:#ffdf85;letter-spacing:.03em}
+#clues .done .n{flex:1;font-weight:500;font-size:13px;text-align:right;white-space:normal;opacity:.75;overflow:hidden;max-height:2.4em}
+body.pick #clues li:not(.done) button{animation:ask 1s ease-in-out infinite alternate}
+@keyframes ask{to{background:#ffe9a8;color:var(--ink)}}
+@keyframes pop{from{transform:scale(.4)}}
+#tray{display:flex;align-items:center;gap:8px;margin:8px 12px 0;height:52px;z-index:1}
+#slot{flex:1;height:100%;border-radius:14px;background:#fffdf8d9;border:2px dashed #1d3c8f66;display:grid;place-items:center;font-size:14px;font-weight:700;text-align:center}
+#slot.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.go{background:var(--rose);color:#fff;font:400 20px/1 var(--title);border-radius:14px;min-height:48px;padding:0 20px;box-shadow:0 4px 0 #8d1836;transition:transform .1s,box-shadow .1s,opacity .2s}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8d1836}.go:disabled{opacity:.55}
+.go.alt{background:var(--blue);box-shadow:0 4px 0 #0e2159}
+#stage{flex:1;min-height:300px;position:relative}
+.side{position:absolute;bottom:8px;width:76px;font-size:13px;font-weight:800;line-height:1.1;text-align:center;z-index:3}
+.side svg{display:block;width:62px;height:62px;margin:0 auto 2px;overflow:visible}
+.side span{background:#fffdf8e6;border-radius:8px;padding:2px 7px;display:inline-block}
+#bis{left:6px}#stir{right:6px}
+#leaves button{position:absolute;left:0;top:0;width:60px;height:40px;border-radius:24px 9px 24px 9px;color:#fff;font-weight:800;letter-spacing:.03em;will-change:transform;
+ background:linear-gradient(155deg,#5d9150 0 48%,#3d6b35 50%);box-shadow:0 3px 0 #1f3d1b,0 7px 9px #3b120055;z-index:2;text-shadow:0 1px 1px #1f3d1b}
+#leaves button.up{z-index:4}
+#toast{position:absolute;left:50%;z-index:6;width:max-content;max-width:56%;padding:9px 16px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;text-align:center;opacity:0;transform:translate(-50%,8px);transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#end{display:none;margin:0 12px 16px;background:var(--white);border-radius:20px;padding:20px 18px;text-align:center;box-shadow:0 4px 0 #b8861f66}
+#end h2{font-size:36px;color:var(--rose)}#end p{margin:8px 0}
+#end .words{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
+#end .words b{background:var(--leaf);color:#fff;font-size:13px;letter-spacing:.04em;padding:4px 10px;border-radius:12px 4px}
+#end .read{background:#ffeeb9;border-radius:14px;padding:12px 14px;margin:14px 0}#end .read b{font:400 19px/1.1 var(--title);display:block;margin-bottom:4px}
+#end .row{display:flex;gap:10px;justify-content:center;margin:16px 0 10px}#end .go{font-size:17px;padding:0 16px}
+#end small{font-size:14px}#note{font:400 18px/1.25 var(--title);color:var(--blue)}#note:empty{display:none}
+body.done #clues,body.done #tray,body.done .side,body.done #leaves{display:none}
+body.done #toast{max-width:80%}
+body.done #stage{flex:none;height:min(46vh,370px);min-height:270px}
+body.done #end{display:block;animation:rise .8s 2.3s cubic-bezier(.2,.9,.3,1) both}body.done.calm #end{animation:none}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+dialog{outline:0;border:0;padding:0;margin:auto;width:min(94vw,440px);max-height:88%;border-radius:20px;color:var(--ink);background:var(--white);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#14285fa8}dialog[open]{animation:rise .35s}
+dialog .top{display:flex;justify-content:space-between;align-items:center;padding:12px 8px 8px 18px;position:sticky;top:0;z-index:1;background:inherit}
+dialog .x{width:44px;height:44px;font-size:28px;line-height:1}
+#help .in{padding:0 18px 20px}#help ol{padding:0;margin:0;list-style:none;display:grid;gap:12px}
+#help li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}#help li svg{width:52px;height:52px}
+#help .go{width:100%;margin-top:18px}#snd{display:flex;width:100%;min-height:44px;margin-top:10px;align-items:center;justify-content:center;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#dres{background:var(--blue);color:#fff}#dres .in{padding:0 14px 18px}#dres p{margin:0 4px 12px;font-size:15px}
+.shelf{margin-bottom:16px}.shelf div{display:grid;grid-template-columns:repeat(7,1fr);background:#152d70;border-bottom:9px solid #4569c9;border-radius:6px 6px 2px 2px;padding:7px 4px 0}
+.shelf h3{font:700 14px/1 var(--body);margin:0 4px 6px;display:flex;justify-content:space-between}
+.shelf button,.shelf i{display:block;text-align:center;font:700 13px/1 var(--body);min-height:58px}.shelf svg{display:block;width:100%;height:38px;margin-top:4px}
+.shelf .now{color:#ffdf85}
+@media(max-height:620px){#clues button{min-height:33px;font-size:14px}h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*,*::backdrop{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sun" aria-hidden="true"><i></i><i></i></div>
+<main id="app">
+ <canvas id="cup" aria-hidden="true"></canvas>
+ <header><div><h1>Tea Leaves</h1><small id="date"></small></div>
+  <button id="bD" aria-label="Your dresser of cups"><svg viewBox="0 0 24 24"><path d="M3 21V4h18v17M3 12h18M3 20h18M6.500 7h4v1.500a2 2 0 0 1-4 0zM14 7h4v1.500a2 2 0 0 1-4 0zM6.500 15h4v1.500a2 2 0 0 1-4 0zM14 15h4v1.500a2 2 0 0 1-4 0z"/></svg></button>
+  <button id="bH" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M9.200 9.300a2.900 2.900 0 1 1 4 2.700c-.9.400-1.200 1-1.200 1.900M12 17.200v.1"/></svg></button></header>
+ <ol id="clues"></ol>
+ <div id="tray"><div id="slot">Tap leaves to spell a word</div><button id="sip" class="go" disabled>Sip</button></div>
+ <section id="stage" aria-label="Your cup of tea">
+  <button id="bis" class="side"></button>
+  <button id="stir" class="side"><svg viewBox="0 0 62 62"><g transform="rotate(38 31 31)"><rect x="28.500" y="20" width="5" height="40" rx="2.500" fill="#8fa0bd"/><rect x="28.500" y="20" width="2" height="40" rx="1" fill="#e9eef8"/><ellipse cx="31" cy="13" rx="9" ry="13" fill="#8fa0bd"/><ellipse cx="30" cy="12" rx="6.500" ry="10" fill="#dfe6f3"/></g></svg><span>Stir</span></button>
+ </section>
+ <div id="leaves"></div>
+ <section id="end" aria-live="polite"></section>
+ <div id="toast" role="status"></div>
+</main>
+<dialog id="help" tabindex="-1" autofocus><div class="top"><h2>How to read the leaves</h2><button class="x" aria-label="Close">×</button></div><div class="in">
+ <ol>
+  <li><svg viewBox="0 0 52 52"><path d="M6 44C4 20 18 6 46 6c2 26-12 40-36 36z" fill="#3d6b35"/><path d="M8 46 38 14" stroke="#a7cf97" stroke-width="2.500"/></svg><span><b>Spell five words.</b> Tap leaves to answer the clues, in any order, then take a sip. The clues can be sly.</span></li>
+  <li><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="#1d3c8f"/><circle cx="26" cy="26" r="20" fill="#fffdf8"/><path d="M18 30l5-6M28 20l5 3M27 34l7-3" stroke="#3d6b35" stroke-width="5" stroke-linecap="round"/></svg><span><b>Find the secret.</b> The leaves nobody needs spell what links all five words. Spot it early and sip it any time.</span></li>
+  <li><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="#e0a552"/><circle cx="26" cy="26" r="18" fill="none" stroke="#b97a2b" stroke-width="2" stroke-dasharray="3 5"/><path d="M18 22v.1M34 22v.1M26 32v.1" stroke="#a86a20" stroke-width="4" stroke-linecap="round"/></svg><span><b>Mind your biscuit.</b> A hint or a wrong word costs a dunk. After four it falls in, but you can always finish your tea.</span></li>
+ </ol>
+ <button class="go" id="play">Put the kettle on</button><button id="snd"></button></div></dialog>
+<dialog id="dres" tabindex="-1" autofocus><div class="top"><h2>The dresser</h2><button class="x" aria-label="Close">×</button></div><div class="in" id="shelves"></div></dialog>
+
+<script src="puzzles.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),body=document.body,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+
+/* ---------- days and puzzles ---------- */
+const DAY=864e5,EPOCH=Date.UTC(FIRST_DAY[0],FIRST_DAY[1]-1,FIRST_DAY[2]);
+const today=()=>{const d=new Date();return Math.max(0,Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/DAY))};
+const dateOf=i=>new Date(EPOCH+i*DAY),mmdd=i=>dateOf(i).toISOString().slice(5,10);
+const say=(i,o)=>dateOf(i).toLocaleDateString('en-GB',{timeZone:'UTC',...o});
+const puzzleOf=i=>{if(DATED[mmdd(i)])return DATED[mmdd(i)];let n=0;for(let k=0;k<i;k++)if(!DATED[mmdd(k)])n++;return POOL[n%POOL.length]};
+const chunks=s=>s.split('|').map(c=>c.replace(/ /g,'')),plain=s=>s.replace(/\|/g,''),solid=s=>s.replace(/[| ]/g,'');
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuffle=(a,r)=>{for(let i=a.length;i>1;){const j=r()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- saving ---------- */
+const KEY='tealeaves:v1';let S={days:{},seen:0,sound:0};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- symbols the leaves settle into ---------- */
+const SYM={
+heart:['A heart','M50 88C10 58 6 38 12 26 20 10 42 12 50 30 58 12 80 10 88 26 94 38 90 58 50 88Z',['Someone nearby thinks you are marvellous.','A kindness you have forgotten is about to be remembered.']],
+star:['A star','M50 6 62 37 95 39 69 60 78 92 50 74 22 92 31 60 5 39 38 37Z',['Something small will go exactly right today.','You will be good at something before lunch.']],
+moon:['A moon','M62 8A44 44 0 1 0 92 68 36 36 0 0 1 62 8Z',['An early night is on the cards, and richly deserved.','A good idea will arrive when you have stopped looking for it.']],
+sun:['The sun','M50 26A24 24 0 1 0 50 74 24 24 0 0 0 50 26ZM45 4h10v14h-10ZM45 82h10v14h-10ZM4 45h14v10h-14ZM82 45h14v10h-14ZM14 21l7-7 10 10-7 7ZM69 76l7-7 10 10-7 7ZM79 14l7 7-10 10-7-7ZM24 69l7 7-10 10-7-7Z',['Brighter spells, spreading from the kitchen.','You could leave the big coat at home. You could.']],
+umbrella:['An umbrella','M50 10C24 10 8 30 6 54 14 46 24 46 30 54 34 47 41 46 46 50V80C46 86 38 86 38 79H30C30 97 54 97 54 80V50C59 46 66 47 70 54 76 46 86 46 94 54 92 30 76 10 50 10Z',['Whatever today brings, you are ready for it.','Take one anyway. This is still Britain.']],
+cat:['A cat','M18 8 38 24H62L82 8 86 50C86 76 70 92 50 92 30 92 14 76 14 50ZM33 46A6 7 0 1 0 33 60 6 7 0 1 0 33 46ZM67 46A6 7 0 1 0 67 60 6 7 0 1 0 67 46ZM43 68H57L50 76Z',['Do as you please today. Everyone will allow it.','A warm spot has your name on it.']],
+bird:['A bird','M4 44 20 34C24 18 44 14 52 30 66 34 80 40 97 34 90 58 74 72 56 74L60 92H52L46 74C28 72 20 60 20 48ZM31 31A4 4 0 1 0 31 39 4 4 0 1 0 31 31Z',['Good news is on its way, probably by phone.','Listen out. Somebody has a story for you.']],
+fish:['A fish','M4 50C20 22 50 20 72 44L94 26C90 42 90 58 94 74L72 56C50 80 20 78 4 50ZM24 42A5 5 0 1 0 24 52 5 5 0 1 0 24 42Z',['Plenty is coming. Possibly chips.','Go with the current today and it will carry you.']],
+tree:['A tree','M50 4C70 4 78 18 74 28 92 32 92 60 70 62H57V94H43V62H30C8 60 8 32 26 28 22 18 30 4 50 4Z',['Something you planted a while ago is doing nicely.','Fresh air would suit you very well today.']],
+house:['A house','M50 8 94 46H84V92H60V64H40V92H16V46H6Z',['Home is the best part of today.','A visitor may bring cake. Look surprised.']],
+boat:['A boat','M46 6V62H12ZM54 18 88 62H54ZM6 68H94C88 86 78 92 68 92H32C22 92 12 86 6 68Z',['A little trip is closer than you think.','Calm waters today. Enjoy the view.']],
+key:['A key','M28 26A24 24 0 1 0 50 58H70V72H80V58H86V68H96V44H50A24 24 0 0 0 28 26ZM28 40A10 10 0 1 1 28 60 10 10 0 1 1 28 40Z',['A stubborn problem will open with one small turn.','You will find the thing. It is in the other bag.']],
+crown:['A crown','M8 26 30 50 50 14 70 50 92 26 84 74H16ZM16 80H84V90H16Z',['You are in charge of the biscuits today.','Expect to be treated like royalty. Insist on it.']],
+flower:['A flower','M50 36C38 8 62 8 50 36M46 8C30 12 34 30 40 36 20 22 6 40 24 50 6 60 20 78 40 64 34 70 30 88 50 92 70 88 66 70 60 64 80 78 94 60 76 50 94 40 80 22 60 36 66 30 70 12 54 8ZM50 40A10 10 0 1 0 50 60 10 10 0 1 0 50 40Z',['Something is about to bloom. Give it a day or two.','A compliment is heading your way.']],
+bell:['A bell','M50 6C56 6 58 10 57 15 76 20 78 38 79 54 80 66 84 70 90 76V80H10V76C16 70 20 66 21 54 22 38 24 20 43 15 42 10 44 6 50 6ZM40 84H60C58 95 42 95 40 84Z',['An invitation is coming. Say yes to the good one.','You will be right about something. Try to be gracious.']],
+leaf:['A leaf','M10 92C0 40 30 6 92 8 96 66 62 98 20 84L62 36 14 80Z',['A fresh start, with no paperwork.','Slow is fine today. Things grow anyway.']],
+cup:['A teacup','M10 26H76V34C96 30 98 62 72 62 66 76 58 80 43 80 22 80 10 60 10 26ZM76 42V54C86 54 86 40 76 42ZM8 86H78V92H8Z',['There is a second cup in your future.','Good company, good tea. Not a lot else needed.']]};
+
+/* ---------- state for the open day ---------- */
+let day,P,items,st,tiles=[],sel=[],pick=false,busy=false;
+const app=$('app'),cv=$('cup'),g=cv.getContext('2d'),stage=$('stage'),slot=$('slot');
+let W=0,H=0,cx=0,cy=0,R=100,dpr=1,pad=0,plate;            // cup geometry
+let level=1,theta=0,swirl=0,ripples=[],flecks=[],reveal=0,last=0,brew=0;
+const N=640;
+
+function open(i){
+ day=i;P=puzzleOf(i);items=[...P[3].map(w=>({w:w[0],c:w[1]})),{w:P[0],c:'What links them all?'}];
+ st=S.days[i]||{s:[],d:0,h:{},g:[],fin:0};sel=[];pick=false;busy=false;body.classList.remove('pick');
+ const all=shuffle(items.flatMap(x=>chunks(x.w)),rng(i*977+13));
+ $('leaves').textContent='';
+ tiles=all.map((t,k)=>{const b=document.createElement('button');b.textContent=t;$('leaves').append(b);
+  const o={t,b,used:false,x:0,y:0,ph:k*2.4,hx:0,hy:0,ox:0,oy:0,k:1};b.onclick=()=>tap(o);return o});
+ for(const id of st.s)for(const c of chunks(items[id].w)){const o=tiles.find(o=>!o.used&&o.t===c);o.used=true;o.b.remove()}
+ $('date').textContent=say(i,{weekday:'long',day:'numeric',month:'long'})+(i===today()?'':', catching up');
+ const r=rng(i+5);flecks=Array.from({length:N},(_,k)=>{const a=r()*7,q=Math.sqrt(r())*.95;return{a,q,s:r()*.5+.6,r:r()*6,v:r()*.4+.5,show:k<46,tx:0,ty:0,d:r()}});
+ aim();reveal=0;theta=0;swirl=0;
+ body.classList.toggle('done',!!st.fin);body.classList.toggle('calm',!!st.fin);
+ if(st.fin){reveal=1;result()}
+ clues();biscuit();measure();level=goal();place(true);tray();
+}
+const goal=()=>st.fin?0:.42+.58*(1-st.s.length/6);
+
+/* ---------- drawing the cup ---------- */
+function measure(){
+ W=app.clientWidth;H=app.scrollHeight;
+ const s=stage.getBoundingClientRect(),a=app.getBoundingClientRect();
+ R=st.fin?Math.min(W*.4,s.height*.42):Math.min(W*.475,s.height*.53);cx=W/2;cy=s.top-a.top+s.height*.5;
+ pad=Math.max(0,Math.min(a.left,R*.4));dpr=Math.min(2,devicePixelRatio||1);H=Math.max(H,cy+R*1.4);
+ cv.width=(W+pad*2)*dpr;cv.height=H*dpr;cv.style.width=W+pad*2+'px';cv.style.left=-pad+'px';cv.style.height=H+'px';
+ $('toast').style.top=(st.fin?cy:s.bottom-a.top-66)+'px';
+ plate=document.createElement('canvas');plate.width=cv.width;plate.height=cv.height;
+ const p=plate.getContext('2d');p.setTransform(dpr,0,0,dpr,pad*dpr,0);china(p);
+}
+const disc=(c,x,y,r,f)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill()};
+function sprig(c,r,n,s){                             // blue painted border
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2;c.save();c.translate(cx,cy);c.rotate(a);c.translate(r,0);
+  if(i%2){c.fillStyle='#1d3c8f';for(let k=0;k<5;k++){c.save();c.rotate(k*1.257);c.beginPath();c.ellipse(s*.55,0,s*.42,s*.27,0,0,7);c.fill();c.restore()}disc(c,0,0,s*.2,'#f7cf63')}
+  else{c.fillStyle='#5b7fd6';for(const m of[-1,1]){c.beginPath();c.ellipse(0,m*s*.6,s*.24,s*.62,m*.55,0,7);c.fill()}disc(c,0,0,s*.22,'#1d3c8f')}
+  c.restore()}}
+function china(c){
+ const sr=R*1.26;
+ disc(c,cx+7,cy+15,sr,'#7a4b0030');disc(c,cx,cy+5,sr,'#b9c4dd');disc(c,cx,cy,sr,'#fffdf8');
+ c.lineWidth=R*.028;c.strokeStyle='#1d3c8f';c.beginPath();c.arc(cx,cy,sr-R*.03,0,7);c.stroke();
+ sprig(c,R*1.13,26,R*.062);
+ disc(c,cx+6,cy+12,R*1.02,'#14285f38');
+ // handle, up and to the right
+ c.save();c.translate(cx,cy);c.rotate(-.72);c.lineCap='round';
+ c.strokeStyle='#14285f30';c.lineWidth=R*.12;c.beginPath();c.moveTo(R*.95,8);c.lineTo(R*1.3,10);c.stroke();
+ c.strokeStyle='#c3cde4';c.lineWidth=R*.13;c.beginPath();c.moveTo(R*.95,2);c.lineTo(R*1.27,2);c.stroke();
+ c.strokeStyle='#fffdf8';c.lineWidth=R*.1;c.beginPath();c.moveTo(R*.95,0);c.lineTo(R*1.27,0);c.stroke();
+ c.strokeStyle='#1d3c8f';c.lineWidth=R*.022;c.beginPath();c.moveTo(R*1.02,0);c.lineTo(R*1.26,0);c.stroke();c.restore();
+ disc(c,cx,cy,R,'#fffdf8');
+ c.lineWidth=R*.022;c.strokeStyle='#1d3c8f';c.beginPath();c.arc(cx,cy,R*.985,0,7);c.stroke();
+ const w=c.createLinearGradient(cx-R*.6,cy-R*.7,cx+R*.6,cy+R*.7);w.addColorStop(0,'#bfcbe4');w.addColorStop(.5,'#e6ecf7');w.addColorStop(1,'#fffefb');
+ disc(c,cx,cy,R*.945,w);
+ sprig(c,R*.84,22,R*.058);
+ c.lineWidth=R*.014;c.strokeStyle='#5b7fd6';c.beginPath();c.arc(cx,cy,R*.755,0,7);c.stroke();
+ const b=c.createLinearGradient(cx-R*.4,cy-R*.5,cx+R*.4,cy+R*.5);b.addColorStop(0,'#d5deef');b.addColorStop(1,'#fffefb');
+ disc(c,cx,cy,R*.7,b);
+}
+const teaR=()=>R*(.52+.41*level);                    // the cup tapers, so tea narrows as she drinks
+const puff=document.createElement('canvas');puff.width=puff.height=64;{const c=puff.getContext('2d'),r=c.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#ffffffb0');r.addColorStop(1,'#fff0');c.fillStyle=r;c.fillRect(0,0,64,64)}
+function aim(){                                      // choose where each fleck lands
+ const p=new Path2D(SYM[P[2]][1]),pts=[],r=rng(day*31+7);
+ for(let k=0;pts.length<N&&k<9000;k++){const x=r()*100,y=r()*100;if(g.isPointInPath(p,x,y,'evenodd'))pts.push([x,y])}
+ flecks.forEach((f,i)=>{const q=pts[i%pts.length]||[50,50];f.tx=(q[0]-50)/50;f.ty=(q[1]-50)/50})}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function draw(t,dt){
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.drawImage(plate,0,0);g.setTransform(dpr,0,0,dpr,pad*dpr,0);
+ const r=teaR(),wet=st.fin?Math.max(0,1-reveal*2.2):1;
+ if(wet>0){
+  g.globalAlpha=Math.min(1,wet*1.4);
+  const q=g.createRadialGradient(cx-r*.25,cy-r*.3,r*.1,cx,cy,r);q.addColorStop(0,'#d98234');q.addColorStop(.62,'#b9591c');q.addColorStop(.93,'#8d3a0e');q.addColorStop(1,'#d08a45');
+  disc(g,cx,cy,r,q);
+  g.save();g.beginPath();g.arc(cx,cy,r-1,0,7);g.clip();
+  // window reflection, bending with the ripples
+  g.fillStyle='#ffe9bd2e';const wob=Math.sin(t*.9)*4;
+  for(const[a,b]of[[-.62,-.6],[-.2,-.72]]){const x=cx+a*r+wob,y=cy+b*r,s=r*.36;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+s*.5,y+wob,x+s,y-s*.16);g.lineTo(x+s*.86,y+s*.95);g.quadraticCurveTo(x+s*.4,y+s*1.1+wob,x-s*.1,y+s*1.15);g.fill()}
+  // swirl lines while stirring
+  if(swirl>0){g.lineCap='round';for(let i=0;i<9;i++){g.strokeStyle='#ffe2ad'+(swirl*70|0).toString(16).padStart(2,'0');g.lineWidth=2+i%3;const a=theta*1.25+i*2.1,q=r*(.16+i*.088);g.beginPath();g.arc(cx,cy,q,a,a+1.3);g.stroke()}}
+  for(const o of ripples){const k=o.t/o.l;g.strokeStyle='rgba(255,226,170,'+(1-k)*.6+')';g.lineWidth=2.5*(1-k)+.5;for(const m of[1,.62]){g.beginPath();g.arc(o.x,o.y,o.r*k*m,0,7);g.stroke()}}
+  g.restore();g.globalAlpha=1}
+ // leaf flecks: drifting in play, then settling into today's symbol
+ const e=st.fin?reveal:0,spin=theta*.9+t*.05;
+ for(const f of flecks){if(!f.show&&!e)continue;
+  const k=e?ease(Math.min(1,Math.max(0,(e*1.5-f.d*.5)))):0,a=f.a+spin*f.v+(e&&!calm?(1-Math.pow(1-e,2))*9*(1.2-f.q):0),q=f.q*r;
+  const x=(cx+Math.cos(a)*q)*(1-k)+(cx+f.tx*R*.62)*k,y=(cy+Math.sin(a)*q)*(1-k)+(cy+f.ty*R*.62)*k,l=f.s*R*.034;
+  g.save();g.translate(x,y);g.rotate(f.r+a*(1-k));g.globalAlpha=e?Math.min(1,e*5):.5;g.fillStyle=f.d<.3?'#6b3f16':f.d<.65?'#46301a':'#2f4a22';
+  g.beginPath();g.ellipse(0,0,l,l*.42,0,0,7);g.fill();g.restore()}
+ g.globalAlpha=1;
+ if(!calm&&(!st.fin||reveal<1))for(let i=0;i<7;i++){const k=((t*.075+i/7)%1),x=cx+Math.sin(i*4.1+t*.35+k*4)*R*.32+(i-3)*R*.13,y=cy+R*.35-k*R*1.45,s=R*(.45+k*.75);g.globalAlpha=Math.sin(k*Math.PI)*.34*(st.fin?1-reveal:1);g.drawImage(puff,x-s/2,y-s/2,s,s)}
+ g.globalAlpha=1;
+}
+
+/* ---------- leaves ---------- */
+const live=()=>tiles.filter(o=>!o.used);
+function place(jump){                                // pack floating leaves into rows inside the tea
+ const L=live().filter(o=>!sel.includes(o)),n=L.length,r=R*(.52+.41*goal())-3;let k,w,h,cap,s=1;
+ out:for(s=Math.max(1,Math.min(1.2,R/170));s>.55;s-=.04){w=62*s;h=40*s;for(k=1;k<8;k++){cap=[];for(let i=0;i<k;i++){const y=Math.abs((i-(k-1)/2)*(h+7*s))+h*.4,q=r*r-y*y;cap.push(q>0?Math.max(0,Math.floor((2*Math.sqrt(q)+4)/(w+4*s))):0)}if(cap.reduce((a,b)=>a+b,0)>=n)break out}}
+ const rows=cap.map(()=>0);for(let i=0;i<n;i++){let b=0,m=9;cap.forEach((c,j)=>{const f=c?(rows[j]+.5)/c+Math.abs(j-(k-1)/2)*.01:9;if(rows[j]<c&&f<m){m=f;b=j}});rows[b]++}
+ let j=0,c=0;for(const o of L){while(c>=rows[j]){j++;c=0}
+  o.ox=o.hx;o.oy=o.hy;const gap=Math.min(w*1.25,rows[j]>1?(cap[j]*(w+4*s))/rows[j]:0);
+  o.hx=(c-(rows[j]-1)/2)*Math.max(w+4*s,gap);o.hy=(j-(k-1)/2)*(h+7*s);o.k=s;c++;
+  if(jump){o.ox=o.hx;o.oy=o.hy;o.x=cx+o.hx;o.y=cy+o.hy}}
+}
+function trayPos(i,n){const b=slot.getBoundingClientRect(),a=app.getBoundingClientRect(),w=Math.min(60,(b.width-10)/n);return[b.left-a.left+b.width/2+(i-(n-1)/2)*w,b.top-a.top+b.height/2,Math.min(1,w/60)]}
+function step(ts){
+ const t=ts/1000,dt=Math.min(.05,t-last||.016);last=t;brew=t;
+ const G=goal();level+=(G-level)*(1-Math.exp(-dt*1.6));
+ if(swirl>0){swirl=Math.max(0,swirl-dt/1.25)}
+ const e=swirl>0?ease(1-swirl):1;theta=e*Math.PI*2;
+ if(st.fin&&reveal<1)reveal=calm?1:Math.min(1,reveal+dt/3.4);
+ ripples=ripples.filter(o=>(o.t+=dt)<o.l);
+ for(const o of tiles){if(o.used)continue;const i=sel.indexOf(o);let x,y,k=o.k,rot;
+  if(i>=0){[x,y,k]=trayPos(i,sel.length);rot=0}
+  else{let hx=o.ox+(o.hx-o.ox)*e,hy=o.oy+(o.hy-o.oy)*e;if(swirl>0){const c=Math.cos(theta),s=Math.sin(theta);[hx,hy]=[hx*c-hy*s,hx*s+hy*c]}
+   const b=calm?0:1;x=cx+hx+Math.sin(t*.8+o.ph)*2.2*b;y=cy+hy+Math.cos(t*.95+o.ph*1.7)*2.2*b;rot=Math.sin(o.ph*5)*5+Math.sin(t*.6+o.ph)*2*b}
+  const f=calm?1:1-Math.exp(-dt*(swirl>0?30:13));o.x+=(x-o.x)*f;o.y+=(y-o.y)*f;o.s=(o.s||k)+(k-(o.s||k))*f;o.r=(o.r||0)+(rot-(o.r||0))*f;
+  o.b.style.transform=`translate(${o.x-30}px,${o.y-20}px) rotate(${o.r}deg) scale(${o.s})`}
+ draw(t,dt);requestAnimationFrame(step);
+}
+const ripple=(x,y,r=60)=>{if(!calm)ripples.push({x,y,r,t:0,l:1.1})};
+function tap(o){
+ if(busy||st.fin||o.used)return;const i=sel.indexOf(o);
+ if(i>=0){sel.splice(i,1);place();note(300,.05)}
+ else{if(sel.length>=6)return;ripple(o.x,o.y);sel.push(o);note([392,440,494,587,659,740][sel.length-1],.08)}
+ o.b.classList.toggle('up',i<0);tray()}
+const hint0='Tap leaves to spell a word';
+function tray(){slot.textContent=sel.length?'':pick?'Which clue needs a hint?':hint0;$('sip').disabled=!sel.length}
+
+/* ---------- clues, biscuit, messages ---------- */
+function clues(){
+ $('clues').innerHTML=items.map((x,i)=>{const d=st.s.includes(i),h=st.h[i]||0,n=plain(x.w).split(' ').map(a=>a.length).join(', ');
+  const len=i===5&&!h?'(?)':`(${n})`,lead=h?`<b>${esc(chunks(x.w).slice(0,h).join(''))}…</b> `:'';
+  return`<li class="${d?'done ':''}${i===5?'secret':''}"><button data-i="${i}" ${d?'tabindex="-1"':''}><span class="c">${esc(d?plain(x.w):x.c)}</span><span class="n">${d?(i===5?'':esc(x.c)):lead+len}</span></button></li>`}).join('')}
+$('clues').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(st.s.includes(i))return;
+ if(!pick)return toast(st.d<4?'Stuck? Tap the biscuit for a hint':'Tap the biscuit for another hint');
+ const h=st.h[i]||0,m=chunks(items[i].w).length;if(h>=m)return toast('You have every leaf for that one');
+ st.h[i]=h+1;setPick(false);dunk();clues();keep()};
+function setPick(v){pick=v;body.classList.toggle('pick',v);if(v&&sel.length){sel=[];place()}tray()}
+function biscuit(){const l=4-st.d,y=12+l*9.5;
+ $('bis').innerHTML=l>0?`<svg viewBox="0 0 62 62"><defs><clipPath id="wet"><rect x="0" y="${y}" width="62" height="62"/></clipPath></defs><circle cx="33" cy="35" r="28" fill="#7a4b0033"/><circle cx="31" cy="31" r="28" fill="#c68b3a"/><circle cx="31" cy="30" r="27" fill="#ebb765"/>${st.d?'<circle cx="31" cy="30" r="27" fill="#a5642a" clip-path="url(#wet)"/>':''}<circle cx="31" cy="30" r="22.500" fill="none" stroke="#b97a2b" stroke-width="2" stroke-dasharray="2.500 5"/><path d="M22 23v.1M40 23v.1M31 18v.1M31 31v.1M22 39v.1M40 39v.1M31 44v.1" stroke="#9c6320" stroke-width="3.500" stroke-linecap="round"/></svg><span>${l} dunk${l>1?'s':''}</span>`
+ :'<svg viewBox="0 0 62 62"><path d="M8 46l6-5 5 6-7 4zM26 50l5-7 8 5-6 6zM45 41l6-1 2 6-7 2zM22 36l4-2 2 4-4 1z" fill="#c68b3a"/></svg><span>Hint</span>';
+ $('bis').setAttribute('aria-label',l>0?`Dunk the biscuit for a hint, ${l} left`:'Free hint')}
+$('bis').onclick=()=>{if(!busy&&!st.fin)setPick(!pick)};
+function dunk(){
+ if(st.d>=4)return;st.d++;const b=$('bis').firstElementChild,x=cx-R*.42,y=cy+R*.3,r=$('bis').getBoundingClientRect(),a=app.getBoundingClientRect(),dx=x-(r.left-a.left+38),dy=y-(r.top-a.top+31),gone=st.d===4;
+ const plop=()=>{ripple(x,y,gone?150:90);if(gone)ripple(x,y,90);note(gone?130:196,.16);if(gone)toast('It fell in! Hints are free from here')};
+ if(calm){plop();return biscuit()}
+ b.animate([{transform:'none'},{transform:`translate(${dx}px,${dy-34}px) rotate(-14deg)`,offset:.35},{transform:`translate(${dx}px,${dy}px) rotate(-6deg) scale(.9)`,offset:.55},gone?{transform:`translate(${dx}px,${dy+8}px) rotate(30deg) scale(.1)`,opacity:0}:{transform:`translate(${dx}px,${dy-30}px) rotate(-10deg)`,offset:.75},...(gone?[]:[{transform:'none'}])],{duration:gone?900:1150,easing:'ease-in-out'}).onfinish=biscuit;
+ setTimeout(plop,520)}
+let tt;function toast(m){const o=$('toast');o.textContent=m;o.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>o.classList.remove('on'),2300)}
+const keep=()=>{S.days[day]=st;save()};
+
+/* ---------- taking a sip ---------- */
+$('sip').onclick=()=>{
+ if(!sel.length||busy)return;setPick0();const word=sel.map(o=>o.t).join(''),i=items.findIndex((x,k)=>!st.s.includes(k)&&solid(x.w)===word);
+ if(i>=0)return right(i);
+ slot.classList.remove('shake');void slot.offsetWidth;slot.classList.add('shake');navigator.vibrate?.(40);
+ const mine=sel.map(o=>o.t).sort().join(),left=items.filter((x,k)=>!st.s.includes(k)).map(x=>chunks(x.w));
+ if(left.some(c=>[...c].sort().join()===mine)){toast('Right leaves, wrong order');return}
+ if(st.g.includes(word)){toast('You have tried that one');return}
+ st.g.push(word);
+ const near=left.some(c=>{const r=[...c];let hit=0;for(const o of sel){const j=r.indexOf(o.t);if(j>=0){r.splice(j,1);hit++}}return hit>0&&hit>=c.length-1&&sel.length<=c.length&&c.length>2});
+ toast(near?'So close: one leaf out':'Not in this cup');if(st.d<4)dunk();keep();
+ const miss=[...sel];setTimeout(()=>{miss.forEach(o=>o.b.classList.remove('up'));sel=sel.filter(o=>!miss.includes(o));place();tray()},420)};
+function setPick0(){if(pick){pick=false;body.classList.remove('pick')}}
+function right(i){
+ st.s.push(i);busy=st.s.length===6;const was=sel,row=$('clues').children[i].getBoundingClientRect(),a=app.getBoundingClientRect();sel=[];
+ was.forEach((o,k)=>{o.used=true;o.b.disabled=true;o.b.classList.remove('up');o.b.style.pointerEvents='none';const x=row.left-a.left+34+k*30,y=row.top-a.top+row.height/2;
+  const m=o.b.animate([{},{transform:`translate(${o.x-30}px,${o.y-34}px) scale(1.12)`,offset:.3},{transform:`translate(${x-30}px,${y-20}px) scale(.45)`,opacity:.2}],{duration:calm?1:620,delay:calm?0:k*70,easing:'cubic-bezier(.5,0,.3,1)',fill:'both'});m.onfinish=()=>o.b.remove()});
+ [523,659,784,i===5?1047:0].forEach((f,k)=>f&&note(f,.12,k*.09));navigator.vibrate?.([15,40,15]);
+ const all=st.s.length===6;if(all)st.fin=1;const fin=st.fin;st.fin=0;keep();if(all){S.days[day]={...st,fin:1};save()}
+ setTimeout(()=>{clues();place();stir();ripple(cx,cy,R);
+  if(all)setTimeout(()=>{st.fin=fin;S.days[day]=st;busy=false;body.classList.add('done');body.classList.remove('calm');scrollTo(0,0);reveal=0;result();measure();chime()},calm?0:1150);
+  else{busy=false;toast(i===5?(st.s.length<6?`Secret found with ${6-st.s.length} still to sip`:''):['Lovely','Ooh, nice','Spot on','That hit the spot','Just one more thing…'][st.s.length-1])}
+  tray()},calm?0:640)}
+function stir(){for(const o of tiles){if(!o.used&&!sel.includes(o)){o.ox=o.ox===o.hx?o.hx:o.ox}}if(!calm)swirl=1}
+$('stir').onclick=()=>{if(busy||swirl>0||st.fin)return;const L=live(),r=Math.random;shuffle(L,r);tiles=[...tiles.filter(o=>o.used),...L];place();stir();note(330,.06);note(415,.06,.12)};
+
+/* ---------- finishing ---------- */
+function verdict(s){const early=s.s.indexOf(5);return s.d>=4?'Biscuit overboard':s.d===0?(early<=2?'Clairvoyant':'A perfect brew'):s.d<3?'A proper cuppa':'Nicely stewed'}
+function run(){let n=0,i=today();if(!S.days[i]?.fin)i--;while(i>=0&&S.days[i]?.fin){n++;i--}return n}
+function result(){
+ const y=SYM[P[2]],l=4-st.d,k=st.s.indexOf(5),n=run(),mine=PERSONAL.notes[mmdd(day)]||'';
+ $('end').innerHTML=`<h2>${esc(plain(P[0]).charAt(0)+plain(P[0]).slice(1).toLowerCase())}</h2><p>${esc(P[1])}</p>
+ <div class="words">${P[3].map(w=>`<b>${esc(plain(w[0]))}</b>`).join('')}</div><p id="note">${esc(mine)}</p>
+ <div class="read"><b>${y[0]} in the leaves</b>${y[2][day%2]}</div>
+ <p><b>${verdict(st)}.</b> ${l?`Biscuit intact, ${l} dunk${l>1?'s':''} to spare.`:'You finished your tea all the same.'}${k<5?` Secret read after ${k} word${k===1?'':'s'}.`:''}</p>
+ <div class="row"><button class="go" id="share">Share</button><button class="go alt" id="toD">Put cup away</button></div>
+ <small id="next"></small>`;
+ $('share').onclick=share;$('toD').onclick=()=>dresser(true);tick()}
+function tick(){const e=$('next');if(!e)return;const d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d,h=m/36e5|0,q=Math.ceil(m/6e4)%60;
+ e.textContent=day===today()?`Fresh pot in ${h?h+' hr ':''}${q} min`:'Today\'s cup is on the dresser'}
+setInterval(tick,2e4);
+async function share(){
+ const t=`Tea Leaves no. ${day+1}: ${verdict(st)}\n${st.s.map(i=>i===5?'🫖':'🍃').join('')}\n${st.d<4?'🍪'.repeat(4-st.d)+'💧'.repeat(st.d):'🍪➡️☕'}`;
+ try{if(navigator.share&&self===top){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(t);toast('Copied, ready to paste')}catch(e){toast('Copying is blocked here')}}
+
+/* ---------- the dresser ---------- */
+const INK=['#cf2e54','#1d3c8f','#3d6b35','#d9791c','#7a3f8f','#137a80'];
+function mug(i,gold){const c=INK[i*5%6],k=i%5,u='m'+i;
+ const p=[`<circle cx="4" cy="4" r="2"/>`,`<path d="M0 0h3v9h-3z"/>`,`<path d="M0 0h4.500v4.500h-4.500zM4.500 4.500h4.500v4.500h-4.500z" opacity=".75"/>`,`<path d="M0 6 4.500 2 9 6v2.500L4.500 4.500 0 8.500z"/>`,`<path d="M4.500 1C7 3 7 6 4.500 8 2 6 2 3 4.500 1z"/>`][k];
+ return`<svg viewBox="0 0 48 40" aria-hidden="true"><defs><pattern id="${u}" width="9" height="9" patternUnits="userSpaceOnUse" fill="${c}">${p}</pattern></defs><path d="M36 13c11-2 11 14-3 13" fill="none" stroke="#fffdf8" stroke-width="3.500"/><path d="M5 7h33c0 16-5 25-16.500 25S5 23 5 7z" fill="#fffdf8"/><path d="M5 10h33c-1 15-6 20-16.500 20S6 25 5 10z" fill="url(#${u})"/><path d="M4 6h35v3H4z" fill="${gold?'#f7cf63':c}"/><path d="M8 34h27l-4 4H12z" fill="#fffdf8"/><path d="M30 9h8c0 16-5 23-16 23 6-4 8-12 8-23z" fill="#14285f" opacity=".13"/></svg>`}
+const hook='<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 4v8a6 6 0 1 1-6 6" fill="none" stroke="#8ea8ea" stroke-width="3" stroke-linecap="round"/></svg>';
+const vase='<svg viewBox="0 0 24 24" width="22" height="22" style="width:22px;height:22px;margin:-6px 0 0"><path d="M8 13h8l-1 10H9z" fill="#fffdf8"/><circle cx="7" cy="7" r="4" fill="#ff8aa3"/><circle cx="17" cy="8" r="3.500" fill="#f7cf63"/><circle cx="12" cy="4" r="3.500" fill="#fffdf8"/></svg>';
+function dresser(fresh){
+ const T=today(),off=(dateOf(0).getUTCDay()+6)%7,wk=i=>Math.floor((i+off)/7),tot=Object.values(S.days).filter(d=>d.fin).length,n=run();let h='';
+ for(let w=wk(T);w>=0;w--){let c='',f=0;for(let j=0;j<7;j++){const i=w*7+j-off,d=S.days[i],l=say(i,{weekday:'narrow'});
+   if(i<0||i>T)c+=`<i style="opacity:.45">${l}</i>`;else{if(d?.fin)f++;c+=`<button data-d="${i}" class="${i===T?'now':''}" aria-label="${say(i,{weekday:'long',day:'numeric',month:'long'})}, ${d?.fin?'finished':'not finished'}">${l}${d?.fin?mug(i,d.d===0):hook}</button>`}}
+  h+=`<section class="shelf"><h3><span>${w===wk(T)?'This week':'Week of '+say(Math.max(0,w*7-off),{day:'numeric',month:'short'})}</span>${f===7?vase:''}</h3><div>${c}</div></section>`}
+ $('shelves').innerHTML=`<p>${tot?`${tot} cup${tot>1?'s':''} on the shelf${n>1?`, ${n} days running`:''}.`:'Your first cup will go here.'} An empty hook is never lost: tap it to catch up. No dunks earns a gold rim, and a full week earns flowers.</p>`+h;
+ $('dres').showModal();
+ const m=fresh&&!calm&&$('shelves').querySelector(`[data-d="${day}"] svg`);if(m)m.animate([{transform:'translateY(-90px) rotate(-25deg) scale(1.8)',opacity:0},{transform:'translateY(4px) scale(1)',opacity:1,offset:.7},{transform:'translateY(-3px)',offset:.85},{transform:'none'}],{duration:900,easing:'ease-in'}).onfinish=()=>note(1175,.1)}
+$('shelves').onclick=e=>{const b=e.target.closest('[data-d]');if(b){$('dres').close();open(+b.dataset.d);scrollTo(0,0)}};
+$('bD').onclick=()=>dresser();
+
+/* ---------- sound, off until asked for ---------- */
+let ac;function note(f,v,d=0){if(!S.sound)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),q=ac.createGain(),t=ac.currentTime+d;o.type='sine';o.frequency.value=f;q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+.012);q.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(q).connect(ac.destination);o.start(t);o.stop(t+.75)}catch(e){}}
+const chime=()=>[523,659,784,1047,1319].forEach((f,i)=>note(f,.09,.25+i*.16));
+const snd=()=>$('snd').textContent=S.sound?'Turn sound off':'Turn gentle sounds on';snd();
+$('snd').onclick=()=>{S.sound=S.sound?0:1;save();snd();note(659,.1)};
+$('bH').onclick=()=>$('help').showModal();
+$('play').onclick=()=>$('help').close();
+$('help').onclose=()=>{S.seen=1;save()};
+for(const d of[$('help'),$('dres')]){d.querySelector('.x').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})}
+document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&sel.length&&!busy){tap(sel.at(-1))}});
+
+/* ---------- go ---------- */
+let opened=today();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==opened){opened=today();open(opened)}});
+const ro=new ResizeObserver(()=>{measure();place()});
+open(opened);ro.observe(stage);ro.observe(app);requestAnimationFrame(step);
+if(PERSONAL.name&&!st.s.length)toast(`Morning, ${PERSONAL.name}`);
+if(!S.seen)$('help').showModal();
+}
+</script>
+</body>
+</html>
